@@ -20,7 +20,7 @@ button:disabled{opacity:.45;cursor:default}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 label{font-size:.85rem;color:var(--mute);display:flex;flex-direction:column;gap:3px}
-#rack{display:flex;gap:6px;justify-content:center;padding:18px 8px;background:#6d4a2b22;border-radius:10px;min-height:84px;touch-action:none;user-select:none}
+#rack,#hRack{display:flex;gap:6px;justify-content:center;padding:18px 8px;background:#6d4a2b22;border-radius:10px;min-height:84px;touch-action:none;user-select:none}
 .tile{flex:1;max-width:52px;aspect-ratio:1;background:var(--tile);color:var(--tile-ink);border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:clamp(14px,4.5vw,26px);position:relative;cursor:grab;box-shadow:0 2px 0 #0004}
 .tile sub{position:absolute;right:4px;bottom:2px;font-size:.45em;font-weight:600}
 .tile.drag{transform:translateY(-8px) scale(1.08);box-shadow:0 8px 14px #0004;cursor:grabbing}
@@ -36,7 +36,8 @@ textarea{width:100%;min-height:60px}.hide{display:none}
 </style></head><body><main>
 <h1>Anagram Trainer</h1>
 <div class="sub" id="dinfo">Loading dictionary…</div>
-<nav><button id="tQ" class="on">Quiz</button><button id="tD">Decks</button><button id="tS">Dictionary</button></nav>
+<div class="card hide" id="banner" style="border-color:var(--bad)"></div>
+<nav><button id="tQ" class="on">Quiz</button><button id="tD">Decks</button><button id="tH">Word hunt</button><button id="tS">Dictionary</button></nav>
 
 <section id="pQ">
  <div class="card">
@@ -51,7 +52,7 @@ textarea{width:100%;min-height:60px}.hide{display:none}
   <div class="mute" id="poolInfo" style="margin-top:8px"></div>
  </div>
  <div class="card">
-  <div class="stats"><div><b id="sC">0</b>correct</div><div><b id="sT">0</b>attempted</div><div><b id="sS">0</b>streak</div><div><b id="sM">0</b>missed this session</div></div>
+  <div class="stats"><div><b id="sC">0</b>correct</div><div><b id="sT">0</b>attempted</div><div><b id="sS">0</b>streak</div><div><b id="sM">0</b>missed (this source)</div></div>
  </div>
  <div class="card">
   <div id="rack"></div>
@@ -79,7 +80,7 @@ textarea{width:100%;min-height:60px}.hide{display:none}
   <div class="mute">Add cards: type words or letter sets separated by spaces (each must anagram to a real word).</div>
   <textarea id="addTxt" placeholder="e.g. LISTEN RETAINS AEINRST"></textarea>
   <div class="row" style="margin-top:8px"><button id="bAddTxt">Add typed</button>
-   <label>Min length<select id="dMin"></select></label><label>Max length<select id="dMax"></select></label><label style="flex-direction:row;align-items:center;gap:6px">Count <input id="rndN" type="number" min="1" max="5000" value="20" style="width:80px"> from Quiz filters</label>
+   <label>Min length<select id="dMin"></select></label><label>Max length<select id="dMax"></select></label><label>Likelihood<select id="dTier"><option value="all">All</option><option value="high">Common</option><option value="mid">Medium</option><option value="low">Rare</option></select></label><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="dMulti"> 2+ anagrams</label><label style="flex-direction:row;align-items:center;gap:6px">Count <input id="rndN" type="number" min="1" max="5000" value="20" style="width:80px"> from Quiz filters</label>
    <button id="bRnd">Add random</button><button id="bCommon">Add most common</button>
    <button id="bStudy" class="pri">Study deck</button><button id="bWeak">Study struggling</button></div>
   <div id="dMsg" class="mute" style="margin-top:6px"></div>
@@ -87,10 +88,28 @@ textarea{width:100%;min-height:60px}.hide{display:none}
  <div class="card tbl"><table id="dTbl"></table></div>
 </section>
 
+<section id="pH" class="hide">
+ <div class="card"><div class="mute" style="margin-bottom:8px">Find every word you can make from these tiles, using any number of them (each tile once).</div>
+  <div class="row">
+   <label>Racks from<select id="hSrc"></select></label>
+   <label>Tiles<select id="hN"><option>5</option><option>6</option><option selected>7</option><option>8</option><option>9</option><option>10</option></select></label>
+   <label>Shortest word<select id="hMin"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+   <button id="hNew" class="pri">New rack</button></div></div>
+ <div class="card"><div id="hRack"></div>
+  <div class="row" style="margin-top:10px;justify-content:center"><input id="hGuess" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type a word, press Enter" style="text-transform:uppercase;letter-spacing:.1em;font-weight:600;min-width:240px"></div>
+  <div class="mute" id="hProg" style="text-align:center;margin-top:6px"></div>
+  <div id="hMsg" style="min-height:1.5em;font-weight:600;margin:8px 0"></div>
+  <div class="wl" id="hBy"></div><div class="wl" id="hFound" style="margin-top:10px"></div>
+  <div class="row" style="margin-top:10px"><button id="hShuf">Shuffle</button><button id="hSort">A-Z</button><button id="hGive">Give up</button></div></div>
+</section>
+
 <section id="pS" class="hide">
  <div class="card">
   <p>The built-in list is a small <b>starter sample</b>. For the full TWL list, load a plain-text file (one word per line; text after the word is ignored). It's saved in your browser (IndexedDB) so you only do this once.</p>
   <div class="row"><input type="file" id="file" accept=".txt,.csv,.lst"><button id="bStarter">Reset to starter list</button></div>
+  <p style="margin-top:14px">Or paste words (spaces, commas or new lines) to add to the current list, or to replace it:</p>
+  <textarea id="paste" placeholder="CAT DOG ..."></textarea>
+  <div class="row" style="margin-top:8px"><button id="bAddWords">Add to current list</button><button id="bReplaceWords">Replace list with this</button></div>
   <div id="fMsg" class="mute" style="margin-top:8px"></div>
  </div>
 </section>
@@ -100,8 +119,9 @@ const $=s=>document.querySelector(s);
 const FREQ={A:9,B:2,C:2,D:4,E:12,F:2,G:3,H:2,I:9,J:1,K:1,L:4,M:2,N:6,O:8,P:2,Q:1,R:6,S:4,T:6,U:4,V:2,W:2,X:1,Y:2,Z:1};
 const PTS={A:1,B:3,C:3,D:2,E:1,F:4,G:2,H:4,I:1,J:8,K:5,L:1,M:3,N:1,O:1,P:3,Q:10,R:1,S:1,T:1,U:1,V:4,W:4,X:8,Y:4,Z:10};
 const STARTER=`AB AD AE AG AH AI AL AM AN AR AS AT AW AX AY BA BE BI BO BY DE DO ED EF EH EL EM EN ER ES EX FA GO HA HE HI HM HO ID IF IN IS IT JO KA KI LA LI LO MA ME MI MM MO MU MY NA NE NO NU OD OE OF OH OI OK OM ON OP OR OS OW OX OY PA PE PI PO QI RE SH SI SO TA TI TO UH UM UN UP US UT WE WO XI XU YA YE YO ZA
+CAT BAT HAT MAT PAT FAT VAT OAT COT DOT HOT LOT NOT POT ROT TOT CAN BAN FAN MAN PAN RAN TAN VAN DAN BAD DAD FAD GAD HAD LAD MAD PAD SAD BED FED LED RED WED BIG DIG FIG GIG JIG PIG RIG WIG BIT FIT HIT KIT LIT PIT SIT WIT BOG COG FOG HOG JOG LOG BUG DUG HUG JUG LUG MUG PUG RUG TUG BUN FUN GUN NUN PUN RUN SUN BUS CUP PUP SUB TUB HUB CUB RUB DUB COB JOB LOB MOB SOB CAB DAB FAB GAB JAB LAB NAB
 ACT ARE ART ATE EAR EAT ERA ICE ARC CAR TEA ATE EAT ETA OAT TAO NOW OWN WON OWL LOW SAT TAS ASP SAP PAS SPA APS DOG GOD EAR ARE ERA DEN END NED RAT TAR ART TAB BAT TIP PIT TIN NIT ION INN ONE EON NOE OPT TOP POT PRO ROB ORB SEA SAE ONE ELF FEL LEG GEL PEN NEP SLIP LIPS LISP CARE RACE ACRE EARN NEAR EARL REAL LEAR TEAM MEAT MATE TAME MATS STAR RATS ARTS TSAR TARS TARO ROTA ORAT DEAL LEAD LADE DALE LEAD HEAL HALE LEHA SALE SEAL LEAS ALES LANE LEAN ELAN SNAP NAPS PANS PEAR REAP PARE RAPE REPAIR PEAS APES APSE PEAS SPAE PATE TAPE PEAT TEPA STOP TOPS POTS OPTS SPOT POST ROTE TORE TOES ONES NOSE EONS NOES TRIM MIRT TIRE RITE TIER TIES SITE DOTE DOTS TOAD TODS DOST OPEN PONE NOPE LOTS SLOT LOST EAST EATS SEAT TEAS SATE ETAS TEAS ARISE RAISE SERAI AROSE SOARE STONE NOTES ONSET TONES STEON ASTER RATES STARE TEARS TASER TARES RESAT STALE STEAL LEAST SLATE TALES TEALS TESLA STEAL TRAIN TRAIN RANTI LINER NAILER RENAIL SNARE EARNS NEARS SANER LEARN RENAL TAPER PRATE PETAR APTER PATER PEART PEARL PARLE LAPER REPAL PLEAR CRATE TRACE CATER REACT CARET RECTA CRANE NACRE CARNE RANCE LATER ALTER ALERT ARLET RATEL TALER OATER ORATE ROATE TOEAS ANGEL ANGLE GLEAN GALEN GENAL LISTEN SILENT ENLIST TINSEL INLETS ELINTS ENTAIL TENAIL TENAILS SALIENT SLANTIE ANTLERS LEARNTS RETAINS RETINAS RETSINA STAINER STEARIN NASTIER ANESTRI ANTSIER STAINER STONIER NORITES ORIENTS ORTIONS STONIER POSTER PRESTO REPOST TOPERS TROPES REPOTS DANGLES LANGEDS GLANDES MASTER STREAM TAMERS ARMETS MATERS RAMETS TREMAS DESIGN SINGED DEIGNS DINGES SIGNED DESPOT POSTED DEPOTS PODEST STOPED TOPPED ORIENT NORITE TRIONE DEARER REARED REREAD DERATE REDATE REATED CREATE ECARTE CAESAR CASERA EARNEST EASTERN NEAREST NATURES SAUNTER STERNAE RESTING STINGER SENTRING TRINGES ELATION TOENAIL ALIENOT LEATION RELATION ORELIANT RATIONALE ALTERATION ANTIMONY MANIPULATE ELEVATOR`;
-let words=new Set(),groups=new Map(),info=[],srcLabel='starter';
+let words=new Set(),groups=new Map(),info=[],srcLabel='starter',wordList=[];
 function alpha(w){return w.split('').sort().join('')}
 const LF=[0];for(let i=1;i<=100;i++)LF[i]=LF[i-1]+Math.log(i);
 const lC=(n,k)=>LF[n]-LF[k]-LF[n-k];
@@ -113,9 +133,9 @@ function build(text,label){
  if(label!=='starter'){words=new Set();for(const line of text.split(/[\r\n]+/)){const w=(line.trim().split(/\s+/)[0]||'').toUpperCase();if(/^[A-Z]{2,15}$/.test(w))words.add(w)}}
  for(const w of words){const a=alpha(w);if(!groups.has(a))groups.set(a,[]);groups.get(a).push(w)}
  info=[...groups.keys()].map(a=>({a,len:a.length,lp:logProb(a)}));
- srcLabel=label;
+ srcLabel=label;wordList=[...words];
  $('#dinfo').textContent=`Dictionary: ${words.size.toLocaleString()} words, ${groups.size.toLocaleString()} unique racks (${label==='starter'?'starter sample – load full TWL in Dictionary tab':'custom list'})`;
- fillLen();updatePool();
+ fillLen();updatePool();banner();hNew();
 }
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
@@ -124,7 +144,10 @@ async function idbGet(k){try{const d=await idb();return await new Promise(r=>{co
 async function idbSet(k,v){try{const d=await idb();const tx=d.transaction('kv','readwrite');v===null?tx.objectStore('kv').delete(k):tx.objectStore('kv').put(v,k)}catch(e){}}
 
 let decks=load('decks',{});
-let sess={ok:0,tot:0,streak:0,missed:[],replay:null};
+let sess={ok:0,tot:0,streak:0,missed:{},replay:null};
+function srcKey(){const v=$('#src').value;return v.includes(':')?v.slice(v.indexOf(':')+1):'dict'}
+function mlist(k){return sess.missed[k]||(sess.missed[k]=[])}
+function trackName(){const v=$('#src').value;return v.includes(':')?v.slice(v.indexOf(':')+1):$('#track').value}
 let cur=null;
 
 function fillLen(){
@@ -133,17 +156,18 @@ function fillLen(){
  for(const id of['#minL','#maxL','#dMin','#dMax']){const s=$(id);s.innerHTML='';for(let i=2;i<=Math.max(15,mx);i++)s.add(new Option(i,i))}
  $('#minL').value=keep[0]||5;$('#maxL').value=keep[1]||7;$('#dMin').value=kd[0]||5;$('#dMax').value=kd[1]||7;
 }
-function pool(dlo,dhi){
- let lo=dlo||+$('#minL').value,hi=dhi||+$('#maxL').value;if(lo>hi)[lo,hi]=[hi,lo];
- const tier=$('#tier').value;
+function banner(){const b=$('#banner');if(words.size<20000&&!load('bannerOff',false)){b.classList.remove('hide');b.innerHTML=`<b>You're using a small word list</b> (${words.size} words). It's only a sample, so many valid words are missing and decks can't grow large. <button id="goDict">Load the full TWL list</button> <button id="noBan">Dismiss</button>`;$('#goDict').onclick=()=>show('S');$('#noBan').onclick=()=>{save('bannerOff',true);b.classList.add('hide')}}else b.classList.add('hide')}
+function pool(o){
+ o=o||{};let lo=o.lo||+$('#minL').value,hi=o.hi||+$('#maxL').value;if(lo>hi)[lo,hi]=[hi,lo];
+ const tier=o.tier||$('#tier').value;const multi=o.multi===undefined?$('#multi').checked:o.multi;
  let p=info.filter(x=>x.len>=lo&&x.len<=hi);
- if($('#multi').checked)p=p.filter(x=>groups.get(x.a).length>1);
+ if(multi)p=p.filter(x=>groups.get(x.a).length>1);
  if(tier!=='all'&&p.length){const s=p.map(x=>x.lp).sort((a,b)=>a-b);const t1=s[Math.floor(s.length/3)],t2=s[Math.floor(2*s.length/3)];
   p=p.filter(x=>tier==='high'?x.lp>=t2:tier==='mid'?(x.lp>=t1&&x.lp<t2):x.lp<t1)}
  return p;
 }
 function updatePool(){$('#poolInfo').textContent=`${pool().length.toLocaleString()} racks match your filters`;}
-function fillDeckSelects(){
+function fillDeckSelects(){hFillSrc();
  const names=Object.keys(decks);
  const s=$('#src'),t=$('#track'),d=$('#deckSel');const sv=s.value,tv=t.value,dv=d.value;
  s.innerHTML='<option value="dict">Dictionary (use filters)</option>';
@@ -181,10 +205,10 @@ function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor
 function nextCard(){
  const a=pick();
  if(!a){cur=null;$('#rack').innerHTML='';$('#ans').innerHTML='';$('#prog').textContent='';$('#guess').disabled=true;
-  $('#msg').className='';$('#msg').textContent=sess.replay===null&&sess.missed.length===0&&$('#bReplay').dataset.was?'All missed cards cleared. Nice work!':'No cards match. Loosen the filters or add cards to a deck.';
+  $('#msg').className='';$('#msg').textContent=sess.replay===null&&mlist(srcKey()).length===0&&$('#bReplay').dataset.was?'All missed cards cleared. Nice work!':'No cards match. Loosen the filters or add cards to a deck.';
   delete $('#bReplay').dataset.was;refreshStats();return}
  let t=a.split('');for(let i=0;i<12;i++){t=shuffle(a.split(''));if(!words.has(t.join('')))break}
- cur={a,tiles:t,done:false,found:[]};
+ cur={a,tiles:t,done:false,found:[],key:srcKey()};
  $('#msg').textContent='';$('#msg').className='';$('#ans').innerHTML='';
  drawRack();refreshStats();showProg();$('#guess').disabled=false;$('#guess').value='';$('#guess').focus();
 }
@@ -205,7 +229,7 @@ const endDrag=()=>{if(drag!==null){drag=null;if(cur)drawRack()}};
 rack.addEventListener('pointerup',endDrag);rack.addEventListener('pointercancel',endDrag);
 
 function record(a,ok){
- const n=$('#track').value;if(!n||!decks[n])return;
+ const n=trackName();if(!n||!decks[n])return;
  const dk=decks[n];
  if(!dk.cards[a]){if(ok)return;dk.cards[a]={seen:0,miss:0}}
  const c=dk.cards[a];c.seen++;if(!ok)c.miss++;c.recent=(c.recent||[]).concat(ok?1:0).slice(-5);
@@ -213,10 +237,10 @@ function record(a,ok){
 }
 function finish(ok){
  cur.done=true;$('#guess').disabled=true;sess.tot++;
- const inMissed=sess.missed.indexOf(cur.a);
- if(ok){sess.ok++;sess.streak++;if(inMissed>-1&&sess.replay!==null)sess.missed.splice(inMissed,1);
+ const ml=mlist(cur.key);const inMissed=ml.indexOf(cur.a);
+ if(ok){sess.ok++;sess.streak++;if(inMissed>-1&&sess.replay!==null)ml.splice(inMissed,1);
   $('#msg').className='good';$('#msg').textContent='All anagrams found!'}
- else{sess.streak=0;if(inMissed<0)sess.missed.push(cur.a);
+ else{sess.streak=0;if(inMissed<0)ml.push(cur.a);
   if(sess.replay)sess.replay.push(cur.a);
   $('#msg').className='bad';$('#msg').textContent='Missed. Valid words below (red outline = ones you did not find):'}
  record(cur.a,ok);
@@ -226,8 +250,8 @@ function finish(ok){
  refreshStats();
 }
 function refreshStats(){
- $('#sC').textContent=sess.ok;$('#sT').textContent=sess.tot;$('#sS').textContent=sess.streak;$('#sM').textContent=sess.missed.length;
- $('#bReplay').textContent=`Replay missed (${sess.missed.length})`;
+ $('#sC').textContent=sess.ok;$('#sT').textContent=sess.tot;$('#sS').textContent=sess.streak;$('#sM').textContent=mlist(srcKey()).length;
+ $('#bReplay').textContent=`Replay missed (${mlist(srcKey()).length})`;
 }
 $('#bShuf').onclick=()=>{if(cur&&!cur.done){cur.tiles=shuffle(cur.tiles);drawRack()}};
 $('#bSort').onclick=()=>{if(cur&&!cur.done){cur.tiles.sort();drawRack()}};
@@ -247,9 +271,9 @@ function submitGuess(){
 $('#bCheck').onclick=submitGuess;
 $('#bReveal').onclick=()=>{if(!cur||cur.done)return;finish(false)};
 $('#bNext').onclick=nextCard;
-$('#bReplay').onclick=()=>{if(!sess.missed.length)return;sess.replay=sess.missed.slice();$('#bReplay').dataset.was=1;nextCard()};
+$('#bReplay').onclick=()=>{const ml=mlist(srcKey());if(!ml.length)return;sess.replay=ml.slice();$('#bReplay').dataset.was=1;nextCard()};
 $('#bAdd').onclick=()=>{
- if(!cur)return;const n=$('#track').value||$('#deckSel').value;
+ if(!cur)return;const n=trackName()||$('#deckSel').value;
  if(!n||!decks[n]){$('#msg').className='mute';$('#msg').textContent='Create a deck in the Decks tab first.';return}
  if(!decks[n].cards[cur.a])decks[n].cards[cur.a]={seen:0,miss:0};save('decks',decks);
  $('#msg').className='good';$('#msg').textContent='Added to deck "'+n+'".';renderDeck();
@@ -283,15 +307,17 @@ $('#bAddTxt').onclick=()=>{
 };
 $('#bRnd').onclick=()=>{
  const dk=curDeck();if(!dk)return;const n=+$('#rndN').value||10;
- const p=shuffle(pool(+$('#dMin').value,+$('#dMax').value).filter(x=>!dk.cards[x.a])).slice(0,n);
- p.forEach(x=>dk.cards[x.a]={seen:0,miss:0});save('decks',decks);$('#dMsg').textContent=`Added ${p.length} random racks.`;renderDeck();
+ const avail=dPool(dk);const p=shuffle(avail).slice(0,n);
+ p.forEach(x=>dk.cards[x.a]={seen:0,miss:0});save('decks',decks);$('#dMsg').textContent=addMsg(p.length,n,avail.length,dk);renderDeck();
 };
+function dPool(dk){return pool({lo:+$('#dMin').value,hi:+$('#dMax').value,tier:$('#dTier').value,multi:$('#dMulti').checked}).filter(x=>!dk.cards[x.a])}
+function addMsg(added,req,avail,dk){return `Added ${added}; deck now has ${Object.keys(dk.cards).length} cards.`+(added<req?` Only ${avail} matching racks were available (not already in the deck). Widen the length range, set Likelihood to All${words.size<20000?', or load the full dictionary in the Dictionary tab':''}.`:'')}
 $('#bCommon').onclick=()=>{
  const dk=curDeck();if(!dk){$('#dMsg').textContent='Create a deck first.';return}
  const n=+$('#rndN').value||10;
- const p=pool(+$('#dMin').value,+$('#dMax').value).filter(x=>!dk.cards[x.a]).sort((a,b)=>b.lp-a.lp).slice(0,n);
+ const avail=dPool(dk).sort((a,b)=>b.lp-a.lp);const p=avail.slice(0,n);
  p.forEach(x=>dk.cards[x.a]={seen:0,miss:0});save('decks',decks);
- $('#dMsg').textContent=`Added the ${p.length} most likely racks of ${Math.min($('#dMin').value,$('#dMax').value)}–${Math.max($('#dMin').value,$('#dMax').value)} letters (the Quiz tab's likelihood tier and 2+ anagrams box still apply).`;renderDeck();
+ $('#dMsg').textContent=addMsg(p.length,n,avail.length,dk);renderDeck();
 };
 function study(prefix){const n=$('#deckSel').value;if(!n)return;$('#src').value=prefix+n;$('#track').value=n;sess.replay=null;show('Q');nextCard()}
 $('#bStudy').onclick=()=>study('deck:');$('#bWeak').onclick=()=>study('weak:');
@@ -305,9 +331,62 @@ $('#file').onchange=async e=>{
 };
 $('#bStarter').onclick=async()=>{await idbSet('dict',null);build(STARTER,'starter');$('#fMsg').textContent='Reset to starter list.';nextCard()};
 
+/* paste words */
+function pasted(){return $('#paste').value.split(/[\s,;]+/).filter(Boolean).join('\n')}
+$('#bAddWords').onclick=async()=>{const t=pasted();if(!t)return;const merged=[...words].join('\n')+'\n'+t;build(merged,'custom');await idbSet('dict',merged);$('#fMsg').textContent=`Dictionary now has ${words.size.toLocaleString()} words.`;$('#paste').value='';nextCard()};
+$('#bReplaceWords').onclick=async()=>{const t=pasted();if(!t)return;build(t,'custom');await idbSet('dict',t);$('#fMsg').textContent=`Dictionary replaced: ${words.size.toLocaleString()} words.`;$('#paste').value='';nextCard()};
+
+/* word hunt */
+let H=null;
+const srt=(x,y)=>x.length-y.length||(x<y?-1:1);
+function hFillSrc(){const s=$('#hSrc'),v=s.value;s.innerHTML='<option value="dict">Dictionary (random)</option>';for(const n of Object.keys(decks))s.add(new Option('Deck: '+n,n));s.value=[...s.options].some(o=>o.value===v)?v:'dict'}
+function cnt(s){const c=new Array(26).fill(0);for(let i=0;i<s.length;i++)c[s.charCodeAt(i)-65]++;return c}
+function subWords(rack,mn){const rc=cnt(rack),out=[];for(const w of wordList){if(w.length<mn||w.length>rack.length)continue;const t=rc.slice();let ok=true;for(let i=0;i<w.length;i++){if(--t[w.charCodeAt(i)-65]<0){ok=false;break}}if(ok)out.push(w)}return out}
+function canMake(g,rack){const t=cnt(rack);for(let i=0;i<g.length;i++){const k=g.charCodeAt(i)-65;if(k<0||k>25||--t[k]<0)return false}return true}
+function hDraw(d){const r=$('#hRack');r.innerHTML='';H.tiles.forEach((ch,i)=>{const e=document.createElement('div');e.className='tile'+(d===i?' drag':'');e.dataset.i=i;e.innerHTML=ch+'<sub>'+PTS[ch]+'</sub>';r.appendChild(e)})}
+function hRender(){
+ if(!H)return;
+ const by={};for(const w of H.all){const b=by[w.length]||(by[w.length]=[0,0]);b[1]++;if(H.fs.has(w))b[0]++}
+ $('#hProg').textContent=`Found ${H.found.length} of ${H.all.length} words`;
+ $('#hBy').innerHTML=Object.keys(by).map(l=>`<span>${l}-letter: ${by[l][0]}/${by[l][1]}</span>`).join('');
+ const list=H.done?H.all:H.found.slice().sort(srt);
+ $('#hFound').innerHTML=list.map(w=>`<span${H.fs.has(w)?'':' style="border-color:var(--bad)"'}>${w}</span>`).join('');
+}
+function hNew(){
+ const N=+$('#hN').value,mn=+$('#hMin').value,src=$('#hSrc').value||'dict',m=$('#hMsg');
+ const cand=src==='dict'?info.filter(x=>x.len===N).map(x=>x.a):Object.keys((decks[src]||{cards:{}}).cards).filter(a=>groups.has(a)&&a.length>=mn);
+ if(!cand.length){H=null;$('#hRack').innerHTML='';$('#hFound').innerHTML='';$('#hBy').innerHTML='';$('#hProg').textContent='';$('#hGuess').disabled=true;m.className='bad';m.textContent=src==='dict'?`No ${N}-letter racks in the dictionary.`:'That deck has no usable cards.';return}
+ let best=null;const tries=src==='dict'?25:1;
+ for(let i=0;i<tries;i++){const a=cand[Math.floor(Math.random()*cand.length)];const sw=subWords(a,mn);if(!best||sw.length>best.sw.length)best={a,sw};if(sw.length>=20)break}
+ best.sw.sort(srt);
+ H={a:best.a,tiles:shuffle(best.a.split('')),all:best.sw,as:new Set(best.sw),fs:new Set(),found:[],done:false,mn};
+ m.className='';m.textContent='';$('#hGuess').disabled=false;$('#hGuess').value='';hDraw(null);hRender();
+ if(!$('#pH').classList.contains('hide'))$('#hGuess').focus();
+}
+function hSubmit(){
+ if(!H||H.done)return;
+ const g=$('#hGuess').value.replace(/[^A-Za-z]/g,'').toUpperCase();$('#hGuess').value='';const m=$('#hMsg');
+ if(!g)return;
+ if(H.fs.has(g)){m.className='mute';m.textContent='Already found '+g+'.';return}
+ if(g.length<H.mn){m.className='bad';m.textContent=g+' is shorter than the minimum ('+H.mn+').';return}
+ if(!canMake(g,H.a)){m.className='bad';m.textContent=g+' needs letters you do not have.';return}
+ if(!words.has(g)){m.className='bad';m.textContent=g+' is not a valid word.';return}
+ H.fs.add(g);H.found.push(g);m.className='good';m.textContent=g+' is valid!';
+ if(H.fs.size>=H.all.length){H.done=true;$('#hGuess').disabled=true;m.textContent='You found every word!'}
+ hRender();
+}
+function makeDrag(el,get,redraw){let d=null;el.addEventListener('pointerdown',e=>{const t=e.target.closest('.tile');if(!t||!get())return;d=+t.dataset.i;el.setPointerCapture(e.pointerId);redraw(d)});el.addEventListener('pointermove',e=>{if(d===null||!get())return;const els=[...el.children];let j=els.length-1;for(let i=0;i<els.length;i++){const r=els[i].getBoundingClientRect();if(e.clientX<r.left+r.width/2){j=i;break}}if(j!==d){const a=get();const[x]=a.splice(d,1);a.splice(j,0,x);d=j;redraw(d)}});const end=()=>{if(d!==null){d=null;redraw(null)}};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
+makeDrag($('#hRack'),()=>H&&H.tiles,d=>{if(H)hDraw(d)});
+$('#hGuess').addEventListener('keydown',e=>{if(e.key==='Enter')hSubmit()});
+$('#hNew').onclick=hNew;
+for(const id of['#hN','#hMin','#hSrc'])$(id).onchange=hNew;
+$('#hShuf').onclick=()=>{if(H){H.tiles=shuffle(H.tiles);hDraw(null)}};
+$('#hSort').onclick=()=>{if(H){H.tiles.sort();hDraw(null)}};
+$('#hGive').onclick=()=>{if(!H||H.done)return;H.done=true;$('#hGuess').disabled=true;$('#hMsg').className='bad';$('#hMsg').textContent=`You found ${H.found.length} of ${H.all.length}. Red outline = words you missed.`;hRender()};
+
 /* tabs */
-function show(k){for(const x of['Q','D','S']){$('#p'+x).classList.toggle('hide',x!==k);$('#t'+x).classList.toggle('on',x===k)}if(k==='D')renderDeck()}
-$('#tQ').onclick=()=>show('Q');$('#tD').onclick=()=>show('D');$('#tS').onclick=()=>show('S');
+function show(k){for(const x of['Q','D','H','S']){$('#p'+x).classList.toggle('hide',x!==k);$('#t'+x).classList.toggle('on',x===k)}if(k==='D')renderDeck()}
+$('#tQ').onclick=()=>show('Q');$('#tD').onclick=()=>show('D');$('#tS').onclick=()=>show('S');$('#tH').onclick=()=>{show('H');if(H&&!H.done)$('#hGuess').focus()};
 
 (async()=>{
  const saved=await idbGet('dict');
@@ -316,3 +395,4 @@ $('#tQ').onclick=()=>show('Q');$('#tD').onclick=()=>show('D');$('#tS').onclick=(
  fillDeckSelects();renderDeck();nextCard();
 })();
 </script></main></body></html>
+
