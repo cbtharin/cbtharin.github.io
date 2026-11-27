@@ -1,1 +1,319 @@
 
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Anagram Trainer</title>
+<style>
+:root{--bg:#f6f3ec;--card:#fff;--ink:#1d1b16;--mute:#6b665a;--line:#ddd6c6;--acc:#2f6f4f;--tile:#e8c987;--tile-ink:#3a2a08;--bad:#b3392f;--good:#2f6f4f;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17160f;--card:#221f16;--ink:#efe9d8;--mute:#a39c88;--line:#3a3626;--acc:#5fb887;--tile:#c9a458;--tile-ink:#2a1d05;--bad:#e2685d;--good:#5fb887}}
+:root[data-theme="dark"]{--bg:#17160f;--card:#221f16;--ink:#efe9d8;--mute:#a39c88;--line:#3a3626;--acc:#5fb887;--tile:#c9a458;--tile-ink:#2a1d05;--bad:#e2685d;--good:#5fb887}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:860px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:0 0 4px}.sub{color:var(--mute);font-size:.9rem;margin-bottom:12px}
+nav{display:flex;gap:8px;margin:12px 0}
+button,select,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+button:disabled{opacity:.45;cursor:default}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+label{font-size:.85rem;color:var(--mute);display:flex;flex-direction:column;gap:3px}
+#rack{display:flex;gap:6px;justify-content:center;padding:18px 8px;background:#6d4a2b22;border-radius:10px;min-height:84px;touch-action:none;user-select:none}
+.tile{flex:1;max-width:52px;aspect-ratio:1;background:var(--tile);color:var(--tile-ink);border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:clamp(14px,4.5vw,26px);position:relative;cursor:grab;box-shadow:0 2px 0 #0004}
+.tile sub{position:absolute;right:4px;bottom:2px;font-size:.45em;font-weight:600}
+.tile.drag{transform:translateY(-8px) scale(1.08);box-shadow:0 8px 14px #0004;cursor:grabbing}
+.ok #rack,.ok{--r:var(--good)}
+#msg{min-height:1.5em;font-weight:600;margin:10px 0 4px}
+.good{color:var(--good)}.bad{color:var(--bad)}.mute{color:var(--mute);font-size:.88rem}
+.wl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.wl span{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-weight:600;letter-spacing:.05em}
+.stats{display:flex;gap:18px;flex-wrap:wrap}.stats b{font-size:1.2rem;display:block}
+table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+.bar{height:8px;background:var(--line);border-radius:4px;min-width:60px}.bar i{display:block;height:100%;background:var(--bad);border-radius:4px}
+textarea{width:100%;min-height:60px}.hide{display:none}
+.tbl{overflow-x:auto}
+</style></head><body><main>
+<h1>Anagram Trainer</h1>
+<div class="sub" id="dinfo">Loading dictionary…</div>
+<nav><button id="tQ" class="on">Quiz</button><button id="tD">Decks</button><button id="tS">Dictionary</button></nav>
+
+<section id="pQ">
+ <div class="card">
+  <div class="row">
+   <label>Source<select id="src"></select></label>
+   <label>Min length<select id="minL"></select></label>
+   <label>Max length<select id="maxL"></select></label>
+   <label>Likelihood<select id="tier"><option value="all">All</option><option value="high">Common (top third)</option><option value="mid">Medium</option><option value="low">Rare (bottom third)</option></select></label>
+   <label>Track misses in<select id="track"></select></label>
+   <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="multi"> Only racks with 2+ anagrams</label>
+  </div>
+  <div class="mute" id="poolInfo" style="margin-top:8px"></div>
+ </div>
+ <div class="card">
+  <div class="stats"><div><b id="sC">0</b>correct</div><div><b id="sT">0</b>attempted</div><div><b id="sS">0</b>streak</div><div><b id="sM">0</b>missed this session</div></div>
+ </div>
+ <div class="card">
+  <div id="rack"></div>
+  <div class="mute" style="text-align:center;margin-top:6px">Drag tiles to help you spot words, then type your answer below.</div>
+  <div class="row" style="margin-top:10px;justify-content:center"><input id="guess" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type an anagram, press Enter" style="text-transform:uppercase;letter-spacing:.1em;font-weight:600;min-width:240px"></div>
+  <div class="mute" id="prog" style="text-align:center;margin-top:6px"></div>
+  <div id="msg"></div><div id="ans"></div>
+  <div class="row" style="margin-top:10px">
+   <button id="bShuf">Shuffle</button><button id="bSort">A–Z</button>
+   <button id="bCheck" class="pri">Submit</button><button id="bReveal">Give up</button>
+   <button id="bNext">Next</button><button id="bReplay">Replay missed (0)</button><button id="bAdd">+ Add to deck</button>
+  </div>
+ </div>
+</section>
+
+<section id="pD" class="hide">
+ <div class="card">
+  <div class="row">
+   <label>Deck<select id="deckSel"></select></label>
+   <input id="newName" placeholder="New deck name"><button id="bNew">Create</button>
+   <button id="bDel">Delete deck</button><button id="bReset">Reset stats</button>
+  </div>
+ </div>
+ <div class="card">
+  <div class="mute">Add cards: type words or letter sets separated by spaces (each must anagram to a real word).</div>
+  <textarea id="addTxt" placeholder="e.g. LISTEN RETAINS AEINRST"></textarea>
+  <div class="row" style="margin-top:8px"><button id="bAddTxt">Add typed</button>
+   <label>Min length<select id="dMin"></select></label><label>Max length<select id="dMax"></select></label><label style="flex-direction:row;align-items:center;gap:6px">Count <input id="rndN" type="number" min="1" max="5000" value="20" style="width:80px"> from Quiz filters</label>
+   <button id="bRnd">Add random</button><button id="bCommon">Add most common</button>
+   <button id="bStudy" class="pri">Study deck</button><button id="bWeak">Study struggling</button></div>
+  <div id="dMsg" class="mute" style="margin-top:6px"></div>
+ </div>
+ <div class="card tbl"><table id="dTbl"></table></div>
+</section>
+
+<section id="pS" class="hide">
+ <div class="card">
+  <p>The built-in list is a small <b>starter sample</b>. For the full TWL list, load a plain-text file (one word per line; text after the word is ignored). It's saved in your browser (IndexedDB) so you only do this once.</p>
+  <div class="row"><input type="file" id="file" accept=".txt,.csv,.lst"><button id="bStarter">Reset to starter list</button></div>
+  <div id="fMsg" class="mute" style="margin-top:8px"></div>
+ </div>
+</section>
+
+<script>
+const $=s=>document.querySelector(s);
+const FREQ={A:9,B:2,C:2,D:4,E:12,F:2,G:3,H:2,I:9,J:1,K:1,L:4,M:2,N:6,O:8,P:2,Q:1,R:6,S:4,T:6,U:4,V:2,W:2,X:1,Y:2,Z:1};
+const PTS={A:1,B:3,C:3,D:2,E:1,F:4,G:2,H:4,I:1,J:8,K:5,L:1,M:3,N:1,O:1,P:3,Q:10,R:1,S:1,T:1,U:1,V:4,W:4,X:8,Y:4,Z:10};
+const STARTER=`AB AD AE AG AH AI AL AM AN AR AS AT AW AX AY BA BE BI BO BY DE DO ED EF EH EL EM EN ER ES EX FA GO HA HE HI HM HO ID IF IN IS IT JO KA KI LA LI LO MA ME MI MM MO MU MY NA NE NO NU OD OE OF OH OI OK OM ON OP OR OS OW OX OY PA PE PI PO QI RE SH SI SO TA TI TO UH UM UN UP US UT WE WO XI XU YA YE YO ZA
+ACT ARE ART ATE EAR EAT ERA ICE ARC CAR TEA ATE EAT ETA OAT TAO NOW OWN WON OWL LOW SAT TAS ASP SAP PAS SPA APS DOG GOD EAR ARE ERA DEN END NED RAT TAR ART TAB BAT TIP PIT TIN NIT ION INN ONE EON NOE OPT TOP POT PRO ROB ORB SEA SAE ONE ELF FEL LEG GEL PEN NEP SLIP LIPS LISP CARE RACE ACRE EARN NEAR EARL REAL LEAR TEAM MEAT MATE TAME MATS STAR RATS ARTS TSAR TARS TARO ROTA ORAT DEAL LEAD LADE DALE LEAD HEAL HALE LEHA SALE SEAL LEAS ALES LANE LEAN ELAN SNAP NAPS PANS PEAR REAP PARE RAPE REPAIR PEAS APES APSE PEAS SPAE PATE TAPE PEAT TEPA STOP TOPS POTS OPTS SPOT POST ROTE TORE TOES ONES NOSE EONS NOES TRIM MIRT TIRE RITE TIER TIES SITE DOTE DOTS TOAD TODS DOST OPEN PONE NOPE LOTS SLOT LOST EAST EATS SEAT TEAS SATE ETAS TEAS ARISE RAISE SERAI AROSE SOARE STONE NOTES ONSET TONES STEON ASTER RATES STARE TEARS TASER TARES RESAT STALE STEAL LEAST SLATE TALES TEALS TESLA STEAL TRAIN TRAIN RANTI LINER NAILER RENAIL SNARE EARNS NEARS SANER LEARN RENAL TAPER PRATE PETAR APTER PATER PEART PEARL PARLE LAPER REPAL PLEAR CRATE TRACE CATER REACT CARET RECTA CRANE NACRE CARNE RANCE LATER ALTER ALERT ARLET RATEL TALER OATER ORATE ROATE TOEAS ANGEL ANGLE GLEAN GALEN GENAL LISTEN SILENT ENLIST TINSEL INLETS ELINTS ENTAIL TENAIL TENAILS SALIENT SLANTIE ANTLERS LEARNTS RETAINS RETINAS RETSINA STAINER STEARIN NASTIER ANESTRI ANTSIER STAINER STONIER NORITES ORIENTS ORTIONS STONIER POSTER PRESTO REPOST TOPERS TROPES REPOTS DANGLES LANGEDS GLANDES MASTER STREAM TAMERS ARMETS MATERS RAMETS TREMAS DESIGN SINGED DEIGNS DINGES SIGNED DESPOT POSTED DEPOTS PODEST STOPED TOPPED ORIENT NORITE TRIONE DEARER REARED REREAD DERATE REDATE REATED CREATE ECARTE CAESAR CASERA EARNEST EASTERN NEAREST NATURES SAUNTER STERNAE RESTING STINGER SENTRING TRINGES ELATION TOENAIL ALIENOT LEATION RELATION ORELIANT RATIONALE ALTERATION ANTIMONY MANIPULATE ELEVATOR`;
+let words=new Set(),groups=new Map(),info=[],srcLabel='starter';
+function alpha(w){return w.split('').sort().join('')}
+const LF=[0];for(let i=1;i<=100;i++)LF[i]=LF[i-1]+Math.log(i);
+const lC=(n,k)=>LF[n]-LF[k]-LF[n-k];
+function logProb(a){const c={};for(const ch of a)c[ch]=(c[ch]||0)+1;let s=-lC(98,a.length);for(const k in c){if(c[k]>FREQ[k])return -999;s+=lC(FREQ[k],c[k])}return s}
+function build(text,label){
+ words=new Set();groups=new Map();
+ for(const line of text.split(/[\r\n]+/))for(const tok of line.split(/\s+/)){ if(!tok)continue; const w=tok.toUpperCase(); if(/^[A-Z]{2,15}$/.test(w)){words.add(w)} if(line.trim().split(/\s+/).length>1&&tok===line.trim().split(/\s+/)[0]){} }
+ // for multi-token lines (word + definition) only first token counts, unless it's the starter list
+ if(label!=='starter'){words=new Set();for(const line of text.split(/[\r\n]+/)){const w=(line.trim().split(/\s+/)[0]||'').toUpperCase();if(/^[A-Z]{2,15}$/.test(w))words.add(w)}}
+ for(const w of words){const a=alpha(w);if(!groups.has(a))groups.set(a,[]);groups.get(a).push(w)}
+ info=[...groups.keys()].map(a=>({a,len:a.length,lp:logProb(a)}));
+ srcLabel=label;
+ $('#dinfo').textContent=`Dictionary: ${words.size.toLocaleString()} words, ${groups.size.toLocaleString()} unique racks (${label==='starter'?'starter sample – load full TWL in Dictionary tab':'custom list'})`;
+ fillLen();updatePool();
+}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('anag',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbGet(k){try{const d=await idb();return await new Promise(r=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})}catch(e){return null}}
+async function idbSet(k,v){try{const d=await idb();const tx=d.transaction('kv','readwrite');v===null?tx.objectStore('kv').delete(k):tx.objectStore('kv').put(v,k)}catch(e){}}
+
+let decks=load('decks',{});
+let sess={ok:0,tot:0,streak:0,missed:[],replay:null};
+let cur=null;
+
+function fillLen(){
+ const keep=[$('#minL').value,$('#maxL').value],kd=[$('#dMin').value,$('#dMax').value];
+ const mx=Math.max(2,...info.map(x=>x.len));
+ for(const id of['#minL','#maxL','#dMin','#dMax']){const s=$(id);s.innerHTML='';for(let i=2;i<=Math.max(15,mx);i++)s.add(new Option(i,i))}
+ $('#minL').value=keep[0]||5;$('#maxL').value=keep[1]||7;$('#dMin').value=kd[0]||5;$('#dMax').value=kd[1]||7;
+}
+function pool(dlo,dhi){
+ let lo=dlo||+$('#minL').value,hi=dhi||+$('#maxL').value;if(lo>hi)[lo,hi]=[hi,lo];
+ const tier=$('#tier').value;
+ let p=info.filter(x=>x.len>=lo&&x.len<=hi);
+ if($('#multi').checked)p=p.filter(x=>groups.get(x.a).length>1);
+ if(tier!=='all'&&p.length){const s=p.map(x=>x.lp).sort((a,b)=>a-b);const t1=s[Math.floor(s.length/3)],t2=s[Math.floor(2*s.length/3)];
+  p=p.filter(x=>tier==='high'?x.lp>=t2:tier==='mid'?(x.lp>=t1&&x.lp<t2):x.lp<t1)}
+ return p;
+}
+function updatePool(){$('#poolInfo').textContent=`${pool().length.toLocaleString()} racks match your filters`;}
+function fillDeckSelects(){
+ const names=Object.keys(decks);
+ const s=$('#src'),t=$('#track'),d=$('#deckSel');const sv=s.value,tv=t.value,dv=d.value;
+ s.innerHTML='<option value="dict">Dictionary (use filters)</option>';
+ t.innerHTML='<option value="">(none)</option>';d.innerHTML='';
+ for(const n of names){s.add(new Option('Deck: '+n,'deck:'+n));s.add(new Option('Struggling in: '+n,'weak:'+n));t.add(new Option(n,n));d.add(new Option(n,n))}
+ s.value=[...s.options].some(o=>o.value===sv)?sv:'dict';
+ t.value=[...t.options].some(o=>o.value===tv)?tv:'';
+ d.value=[...d.options].some(o=>o.value===dv)?dv:(names[0]||'');
+}
+function missRate(c){return c.seen?c.miss/c.seen:0}
+function recentMiss(c){const r=c.recent;return r&&r.length?r.filter(x=>!x).length/r.length:missRate(c)}
+function weight(c){return c.seen?0.5+4*recentMiss(c):3}
+function isWeak(c){const r=c.recent;return r&&r.length?r.includes(0):(c.miss>0&&missRate(c)>=0.25)}
+function sourcePool(){
+ const v=$('#src').value;
+ if(v.startsWith('deck:')||v.startsWith('weak:')){
+  const dk=decks[v.slice(5)];if(!dk)return[];
+  let ks=Object.keys(dk.cards).filter(a=>groups.has(a));
+  if(v.startsWith('weak:'))ks=ks.filter(a=>isWeak(dk.cards[a]));
+  return ks.map(a=>({a,w:weight(dk.cards[a])}));
+ }
+ return pool().map(x=>({a:x.a,w:1}));
+}
+function pick(){
+ if(sess.replay){
+  if(!sess.replay.length){sess.replay=null;return null}
+  return sess.replay.shift();
+ }
+ let p=sourcePool();if(!p.length)return null;if(cur&&p.length>1)p=p.filter(x=>x.a!==cur.a);
+ const tot=p.reduce((s,x)=>s+x.w,0);let r=Math.random()*tot;
+ for(const x of p){r-=x.w;if(r<=0)return x.a}
+ return p[p.length-1].a;
+}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function nextCard(){
+ const a=pick();
+ if(!a){cur=null;$('#rack').innerHTML='';$('#ans').innerHTML='';$('#prog').textContent='';$('#guess').disabled=true;
+  $('#msg').className='';$('#msg').textContent=sess.replay===null&&sess.missed.length===0&&$('#bReplay').dataset.was?'All missed cards cleared. Nice work!':'No cards match. Loosen the filters or add cards to a deck.';
+  delete $('#bReplay').dataset.was;refreshStats();return}
+ let t=a.split('');for(let i=0;i<12;i++){t=shuffle(a.split(''));if(!words.has(t.join('')))break}
+ cur={a,tiles:t,done:false,found:[]};
+ $('#msg').textContent='';$('#msg').className='';$('#ans').innerHTML='';
+ drawRack();refreshStats();showProg();$('#guess').disabled=false;$('#guess').value='';$('#guess').focus();
+}
+function drawRack(){
+ const r=$('#rack');r.innerHTML='';
+ cur.tiles.forEach((ch,i)=>{const d=document.createElement('div');d.className='tile'+(drag===i?' drag':'');d.dataset.i=i;d.innerHTML=ch+'<sub>'+PTS[ch]+'</sub>';r.appendChild(d)});
+}
+let drag=null;
+const rack=$('#rack');
+rack.addEventListener('pointerdown',e=>{const t=e.target.closest('.tile');if(!t||!cur||cur.done)return;drag=+t.dataset.i;rack.setPointerCapture(e.pointerId);drawRack()});
+rack.addEventListener('pointermove',e=>{
+ if(drag===null||!cur)return;
+ const els=[...rack.children];let j=els.length-1;
+ for(let i=0;i<els.length;i++){const r=els[i].getBoundingClientRect();if(e.clientX<r.left+r.width/2){j=i;break}}
+ if(j!==drag){const[x]=cur.tiles.splice(drag,1);cur.tiles.splice(j,0,x);drag=j;drawRack()}
+});
+const endDrag=()=>{if(drag!==null){drag=null;if(cur)drawRack()}};
+rack.addEventListener('pointerup',endDrag);rack.addEventListener('pointercancel',endDrag);
+
+function record(a,ok){
+ const n=$('#track').value;if(!n||!decks[n])return;
+ const dk=decks[n];
+ if(!dk.cards[a]){if(ok)return;dk.cards[a]={seen:0,miss:0}}
+ const c=dk.cards[a];c.seen++;if(!ok)c.miss++;c.recent=(c.recent||[]).concat(ok?1:0).slice(-5);
+ save('decks',decks);
+}
+function finish(ok){
+ cur.done=true;$('#guess').disabled=true;sess.tot++;
+ const inMissed=sess.missed.indexOf(cur.a);
+ if(ok){sess.ok++;sess.streak++;if(inMissed>-1&&sess.replay!==null)sess.missed.splice(inMissed,1);
+  $('#msg').className='good';$('#msg').textContent='All anagrams found!'}
+ else{sess.streak=0;if(inMissed<0)sess.missed.push(cur.a);
+  if(sess.replay)sess.replay.push(cur.a);
+  $('#msg').className='bad';$('#msg').textContent='Missed. Valid words below (red outline = ones you did not find):'}
+ record(cur.a,ok);
+ const ws=groups.get(cur.a)||[];
+ const lp=logProb(cur.a);
+ $('#ans').innerHTML=`<div class="wl">${ws.map(w=>`<span${cur.found.includes(w)?'':' style="border-color:var(--bad)"'}>${w}</span>`).join('')}</div><div class="mute" style="margin-top:6px">Chance a random ${cur.a.length}-tile draw is these letters: about 1 in ${lp<=-999?'∞ (needs a blank)':Math.round(Math.exp(-lp)).toLocaleString()}</div>`;
+ refreshStats();
+}
+function refreshStats(){
+ $('#sC').textContent=sess.ok;$('#sT').textContent=sess.tot;$('#sS').textContent=sess.streak;$('#sM').textContent=sess.missed.length;
+ $('#bReplay').textContent=`Replay missed (${sess.missed.length})`;
+}
+$('#bShuf').onclick=()=>{if(cur&&!cur.done){cur.tiles=shuffle(cur.tiles);drawRack()}};
+$('#bSort').onclick=()=>{if(cur&&!cur.done){cur.tiles.sort();drawRack()}};
+function showProg(){if(!cur)return;const n=(groups.get(cur.a)||[]).length;$('#prog').textContent=`Found ${cur.found.length} of ${n}`+(cur.found.length?': '+cur.found.join(', '):'')}
+function submitGuess(){
+ if(!cur||cur.done)return;
+ const g=$('#guess').value.trim().toUpperCase();$('#guess').value='';
+ const m=$('#msg');
+ if(!g){$('#guess').focus();return}
+ if(alpha(g)!==cur.a){m.className='bad';m.textContent=g+' does not use exactly the rack letters.';$('#guess').focus();return}
+ if(cur.found.includes(g)){m.className='mute';m.textContent='You already found '+g+'.';$('#guess').focus();return}
+ if(!words.has(g)){m.className='bad';m.textContent=g+' is not a valid word.';$('#guess').focus();return}
+ cur.found.push(g);
+ if(cur.found.length>=groups.get(cur.a).length){showProg();finish(true);return}
+ m.className='good';m.textContent=g+' is valid! There are more anagrams to find.';showProg();$('#guess').focus();
+}
+$('#bCheck').onclick=submitGuess;
+$('#bReveal').onclick=()=>{if(!cur||cur.done)return;finish(false)};
+$('#bNext').onclick=nextCard;
+$('#bReplay').onclick=()=>{if(!sess.missed.length)return;sess.replay=sess.missed.slice();$('#bReplay').dataset.was=1;nextCard()};
+$('#bAdd').onclick=()=>{
+ if(!cur)return;const n=$('#track').value||$('#deckSel').value;
+ if(!n||!decks[n]){$('#msg').className='mute';$('#msg').textContent='Create a deck in the Decks tab first.';return}
+ if(!decks[n].cards[cur.a])decks[n].cards[cur.a]={seen:0,miss:0};save('decks',decks);
+ $('#msg').className='good';$('#msg').textContent='Added to deck "'+n+'".';renderDeck();
+};
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||$('#pQ').classList.contains('hide'))return;const ae=document.activeElement,t=ae.tagName;if(t==='SELECT'||t==='BUTTON')return;if(ae.id==='guess')submitGuess();else if(t!=='INPUT'&&cur&&cur.done)nextCard()});
+for(const id of['#minL','#maxL','#tier','#multi'])$(id).onchange=()=>{updatePool();sess.replay=null;nextCard()};
+$('#src').onchange=()=>{const v=$('#src').value;if(v.includes(':'))$('#track').value=v.slice(v.indexOf(':')+1);sess.replay=null;nextCard()};
+
+/* decks */
+function curDeck(){return decks[$('#deckSel').value]}
+function renderDeck(){
+ const t=$('#dTbl');const n=$('#deckSel').value;const dk=decks[n];
+ if(!dk){t.innerHTML='<tr><td>Create a deck to get started.</td></tr>';return}
+ const rows=Object.entries(dk.cards).sort((x,y)=>missRate(y[1])-missRate(x[1])||y[1].seen-x[1].seen);
+ t.innerHTML=`<tr><th>Letters</th><th>Words</th><th>Seen</th><th>Missed</th><th>Last 5</th><th>Miss rate</th><th></th></tr>`+
+ rows.map(([a,c])=>`<tr><td><b>${a}</b></td><td>${(groups.get(a)||['(not in loaded dictionary)']).join(', ')}</td><td>${c.seen}</td><td>${c.miss}</td><td>${(c.recent||[]).map(r=>r?'●':'○').join('')}</td><td><div class="bar"><i style="width:${Math.round(missRate(c)*100)}%"></i></div></td><td><button data-rm="${a}">✕</button></td></tr>`).join('')+
+ `<tr><td colspan="7" class="mute">${rows.length} cards</td></tr>`;
+ t.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{delete dk.cards[b.dataset.rm];save('decks',decks);renderDeck()});
+}
+$('#deckSel').onchange=renderDeck;
+$('#bNew').onclick=()=>{const n=$('#newName').value.trim();if(!n||decks[n])return;decks[n]={cards:{}};save('decks',decks);$('#newName').value='';fillDeckSelects();$('#deckSel').value=n;renderDeck()};
+$('#bDel').onclick=()=>{const n=$('#deckSel').value;if(n&&confirm('Delete deck "'+n+'"?')){delete decks[n];save('decks',decks);fillDeckSelects();renderDeck()}};
+$('#bReset').onclick=()=>{const dk=curDeck();if(dk&&confirm('Reset all stats in this deck?')){for(const c of Object.values(dk.cards)){c.seen=0;c.miss=0;c.recent=[]}save('decks',decks);renderDeck()}};
+$('#bAddTxt').onclick=()=>{
+ const dk=curDeck();if(!dk){$('#dMsg').textContent='Create a deck first.';return}
+ let add=0,bad=[];
+ for(const tok of $('#addTxt').value.toUpperCase().split(/[\s,;]+/)){if(!tok)continue;const a=alpha(tok.replace(/[^A-Z]/g,''));
+  if(groups.has(a)){if(!dk.cards[a]){dk.cards[a]={seen:0,miss:0};add++}}else bad.push(tok)}
+ save('decks',decks);$('#addTxt').value='';
+ $('#dMsg').textContent=`Added ${add}.`+(bad.length?` Not in dictionary: ${bad.join(', ')}`:'');renderDeck();
+};
+$('#bRnd').onclick=()=>{
+ const dk=curDeck();if(!dk)return;const n=+$('#rndN').value||10;
+ const p=shuffle(pool(+$('#dMin').value,+$('#dMax').value).filter(x=>!dk.cards[x.a])).slice(0,n);
+ p.forEach(x=>dk.cards[x.a]={seen:0,miss:0});save('decks',decks);$('#dMsg').textContent=`Added ${p.length} random racks.`;renderDeck();
+};
+$('#bCommon').onclick=()=>{
+ const dk=curDeck();if(!dk){$('#dMsg').textContent='Create a deck first.';return}
+ const n=+$('#rndN').value||10;
+ const p=pool(+$('#dMin').value,+$('#dMax').value).filter(x=>!dk.cards[x.a]).sort((a,b)=>b.lp-a.lp).slice(0,n);
+ p.forEach(x=>dk.cards[x.a]={seen:0,miss:0});save('decks',decks);
+ $('#dMsg').textContent=`Added the ${p.length} most likely racks of ${Math.min($('#dMin').value,$('#dMax').value)}–${Math.max($('#dMin').value,$('#dMax').value)} letters (the Quiz tab's likelihood tier and 2+ anagrams box still apply).`;renderDeck();
+};
+function study(prefix){const n=$('#deckSel').value;if(!n)return;$('#src').value=prefix+n;$('#track').value=n;sess.replay=null;show('Q');nextCard()}
+$('#bStudy').onclick=()=>study('deck:');$('#bWeak').onclick=()=>study('weak:');
+
+/* dictionary tab */
+$('#file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;const txt=await f.text();
+ build(txt,'custom');
+ if(words.size<50){$('#fMsg').textContent='That file had very few valid words; check the format.';return}
+ await idbSet('dict',txt);$('#fMsg').textContent=`Loaded ${words.size.toLocaleString()} words and saved in this browser.`;nextCard();
+};
+$('#bStarter').onclick=async()=>{await idbSet('dict',null);build(STARTER,'starter');$('#fMsg').textContent='Reset to starter list.';nextCard()};
+
+/* tabs */
+function show(k){for(const x of['Q','D','S']){$('#p'+x).classList.toggle('hide',x!==k);$('#t'+x).classList.toggle('on',x===k)}if(k==='D')renderDeck()}
+$('#tQ').onclick=()=>show('Q');$('#tD').onclick=()=>show('D');$('#tS').onclick=()=>show('S');
+
+(async()=>{
+ const saved=await idbGet('dict');
+ fillDeckSelects();
+ saved?build(saved,'custom'):build(STARTER,'starter');
+ fillDeckSelects();renderDeck();nextCard();
+})();
+</script></main></body></html>
